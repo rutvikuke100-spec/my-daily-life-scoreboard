@@ -38,11 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
+import com.example.data.AppLanguage
 import com.example.data.ReminderSettings
 import com.example.reminder.DailyReminderReceiver
 import com.example.ui.theme.InterFontFamily
@@ -50,6 +49,7 @@ import com.example.ui.theme.InterFontFamily
 @Composable
 fun ReminderDialog(
     initialSettings: ReminderSettings,
+    language: AppLanguage,
     onDismiss: () -> Unit,
     onSave: (ReminderSettings) -> Unit,
     onTestReminder: () -> Unit
@@ -68,7 +68,7 @@ fun ReminderDialog(
             enabled = true
         } else {
             permissionDeniedNote = true
-            enabled = true // In-app fallback remains available
+            enabled = true
         }
     }
 
@@ -88,14 +88,18 @@ fun ReminderDialog(
         },
         title = {
             Text(
-                text = stringResource(R.string.reminder_title),
+                text = if (language == AppLanguage.MR) "दैनंदिन स्मरणपत्र" else "Daily Reminder",
                 style = MaterialTheme.typography.titleLarge
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(
-                    text = stringResource(R.string.reminder_desc),
+                    text = if (language == AppLanguage.MR) {
+                        "रोज स्कोअरकार्ड भरण्यासाठी तुमच्या सोयीची वेळ निवडा."
+                    } else {
+                        "Pick a comfortable time to check in on your daily scorecard."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -113,7 +117,7 @@ fun ReminderDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = stringResource(R.string.reminder_enable),
+                            text = if (language == AppLanguage.MR) "स्मरणपत्र सुरू ठेवा" else "Enable Reminder",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -136,10 +140,9 @@ fun ReminderDialog(
                     }
                 }
 
-                // Clean touch-friendly time picker controls
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
                 ) {
                     Column(
@@ -163,7 +166,7 @@ fun ReminderDialog(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "तास",
+                                    text = if (language == AppLanguage.MR) "तास" else "Hour",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -175,20 +178,20 @@ fun ReminderDialog(
                                         onClick = { hour = (hour + 23) % 24 },
                                         modifier = Modifier.testTag("reminder_hour_minus")
                                     ) {
-                                        Icon(Icons.Rounded.Remove, contentDescription = "तास कमी करा")
+                                        Icon(Icons.Rounded.Remove, contentDescription = "Decrease hour")
                                     }
                                     FilledTonalIconButton(
                                         onClick = { hour = (hour + 1) % 24 },
                                         modifier = Modifier.testTag("reminder_hour_plus")
                                     ) {
-                                        Icon(Icons.Rounded.Add, contentDescription = "तास वाढवा")
+                                        Icon(Icons.Rounded.Add, contentDescription = "Increase hour")
                                     }
                                 }
                             }
 
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "मिनिटे",
+                                    text = if (language == AppLanguage.MR) "मिनिटे" else "Minute",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -200,13 +203,13 @@ fun ReminderDialog(
                                         onClick = { minute = (minute + 55) % 60 },
                                         modifier = Modifier.testTag("reminder_min_minus")
                                     ) {
-                                        Icon(Icons.Rounded.Remove, contentDescription = "मिनिटे कमी करा")
+                                        Icon(Icons.Rounded.Remove, contentDescription = "Decrease minute")
                                     }
                                     FilledTonalIconButton(
                                         onClick = { minute = (minute + 5) % 60 },
                                         modifier = Modifier.testTag("reminder_min_plus")
                                     ) {
-                                        Icon(Icons.Rounded.Add, contentDescription = "मिनिटे वाढवा")
+                                        Icon(Icons.Rounded.Add, contentDescription = "Increase minute")
                                     }
                                 }
                             }
@@ -216,7 +219,11 @@ fun ReminderDialog(
 
                 if (permissionDeniedNote) {
                     Text(
-                        text = "सिस्टम सूचना बंद असल्यास अ‍ॅपमधील व्हिज्युअल अलर्ट दाखवला जाईल.",
+                        text = if (language == AppLanguage.MR) {
+                            "सिस्टम सूचना बंद असल्यास अ‍ॅपमधील व्हिज्युअल अलर्ट दाखवला जाईल."
+                        } else {
+                            "If OS notifications are off, an in-app alert banner will be shown."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -235,7 +242,9 @@ fun ReminderDialog(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.reminder_test))
+                    Text(
+                        text = if (language == AppLanguage.MR) "चाचणी सूचना दाखवा" else "Show Test Alert"
+                    )
                 }
             }
         },
@@ -245,7 +254,7 @@ fun ReminderDialog(
                 modifier = Modifier.testTag("save_reminder_button"),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text(text = stringResource(R.string.btn_save))
+                Text(text = if (language == AppLanguage.MR) "जतन करा" else "Save")
             }
         },
         dismissButton = {
@@ -253,7 +262,7 @@ fun ReminderDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("cancel_reminder_button")
             ) {
-                Text(text = stringResource(R.string.btn_cancel))
+                Text(text = if (language == AppLanguage.MR) "रद्द करा" else "Cancel")
             }
         }
     )

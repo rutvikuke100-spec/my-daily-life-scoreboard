@@ -31,34 +31,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.R
+import com.example.data.AppLanguage
 import kotlinx.coroutines.delay
 
-/**
- * Subtle monetization-ready inline banner slot placed between Section C and Section D.
- */
 @Composable
-fun InlineBannerAdSlot(modifier: Modifier = Modifier) {
+fun InlineBannerAdSlot(
+    language: AppLanguage = AppLanguage.MR,
+    modifier: Modifier = Modifier
+) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("inline_ad_slot"),
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
                 shape = RoundedCornerShape(6.dp),
@@ -75,81 +74,31 @@ fun InlineBannerAdSlot(modifier: Modifier = Modifier) {
                 imageVector = Icons.Rounded.Campaign,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.ad_label_banner),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "विभाग क आणि ड मधील प्रायोजित जाहिरात स्थान",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                )
-            }
-        }
-    }
-}
-
-/**
- * Sticky bottom 320x50 banner ad placeholder anchored cleanly inside safe navigation bar insets.
- */
-@Composable
-fun StickyBottomBannerAd(modifier: Modifier = Modifier) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .then(modifier)
-            .padding(vertical = 6.dp, horizontal = 12.dp)
-            .testTag("sticky_bottom_ad_banner"),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            modifier = Modifier
-                .width(320.dp)
-                .height(50.dp),
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.8f))
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                ) {
-                    Text(
-                        text = "AD",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.ad_label_sticky),
+                    text = if (language == AppLanguage.MR) "जाहिरात • Ad Slot" else "Sponsored • Ad Slot",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    text = if (language == AppLanguage.MR) {
+                        "प्रायोजित जाहिरात स्थान"
+                    } else {
+                        "Non-intrusive inline placement"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
             }
         }
     }
 }
 
-/**
- * Simulated Interstitial Ad modal triggered before Copy / WhatsApp Share.
- * Replace or bridge with Android AdMob InterstitialAd or WebView `window.showInterstitialAd()`.
- */
 @Composable
 fun InterstitialAdDialog(
+    language: AppLanguage = AppLanguage.MR,
     onComplete: () -> Unit
 ) {
     var secondsLeft by remember { mutableIntStateOf(3) }
@@ -190,7 +139,7 @@ fun InterstitialAdDialog(
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        text = "TEST INTERSTITIAL AD • जाहिरात",
+                        text = if (language == AppLanguage.MR) "जाहिरात • TEST AD" else "TEST INTERSTITIAL AD",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -199,10 +148,10 @@ fun InterstitialAdDialog(
 
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(68.dp)
                         .background(
                             MaterialTheme.colorScheme.primaryContainer,
-                            RoundedCornerShape(20.dp)
+                            RoundedCornerShape(18.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -210,19 +159,27 @@ fun InterstitialAdDialog(
                         imageVector = Icons.Rounded.Campaign,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(34.dp)
                     )
                 }
 
                 Text(
-                    text = stringResource(R.string.ad_interstitial_title),
+                    text = if (language == AppLanguage.MR) {
+                        "प्रायोजित संदेश (Ad Preview)"
+                    } else {
+                        "Sponsored Message (Ad Preview)"
+                    },
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
                 Text(
-                    text = stringResource(R.string.ad_interstitial_body),
+                    text = if (language == AppLanguage.MR) {
+                        "हे Android AdMob किंवा WebView hook (window.showInterstitialAd) साठी तयार केलेले चाचणी जाहिरात स्थान आहे."
+                    } else {
+                        "Simulated interstitial ad placement ready for Android AdMob or WebView hook integration."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -232,7 +189,7 @@ fun InterstitialAdDialog(
                     onClick = onComplete,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(48.dp)
                         .testTag("interstitial_continue_button"),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -241,7 +198,11 @@ fun InterstitialAdDialog(
                 ) {
                     if (secondsLeft > 0) {
                         Text(
-                            text = "पुढे सुरू ठेवा ($secondsLeft से.)",
+                            text = if (language == AppLanguage.MR) {
+                                "पुढे सुरू ठेवा ($secondsLeft से.)"
+                            } else {
+                                "Continue ($secondsLeft s)"
+                            },
                             style = MaterialTheme.typography.labelLarge
                         )
                     } else {
@@ -252,7 +213,7 @@ fun InterstitialAdDialog(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "बंद करा आणि पुढे जा",
+                            text = if (language == AppLanguage.MR) "बंद करा आणि पुढे जा" else "Close & Continue",
                             style = MaterialTheme.typography.labelLarge
                         )
                     }

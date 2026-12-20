@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -13,31 +14,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.data.SectionId
 import com.example.data.TaskEntity
-import com.example.ui.components.IdentityAndDateCard
+import com.example.ui.components.CategoryFilterRow
+import com.example.ui.components.HeroScoreSummaryCard
 import com.example.ui.components.InlineBannerAdSlot
 import com.example.ui.components.LifePledgeCard
+import com.example.ui.components.ScoreSummaryAndShareCard
 import com.example.ui.components.SectionCard
-import com.example.ui.components.VerificationAndShareCard
 import com.example.ui.viewmodel.ScorecardUiState
 
 @Composable
 fun TodayScorecardScreen(
     uiState: ScorecardUiState,
+    onGreetingClick: () -> Unit,
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
-    onNameChange: (String) -> Unit,
+    onSelectFilter: (SectionId?) -> Unit,
     onToggleTask: (Long) -> Unit,
-    onManualSubtotalChange: (SectionId, String) -> Unit,
     onAddTaskClick: (SectionId) -> Unit,
     onEditTaskClick: (TaskEntity) -> Unit,
-    onManualGrandTotalChange: (String) -> Unit,
-    onVerifyClick: () -> Unit,
     onCopyScoreClick: () -> Unit,
     onShareWhatsAppClick: () -> Unit,
     onDownloadImageClick: () -> Unit,
     onResetTodayClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val activeFilter = uiState.selectedSectionFilter
+    val sectionsToShow = if (activeFilter == null) {
+        SectionId.entries
+    } else {
+        listOf(activeFilter)
+    }
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -46,85 +53,90 @@ fun TodayScorecardScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 14.dp,
-                bottom = 28.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item(key = "identity_date") {
-                IdentityAndDateCard(
-                    dateKey = uiState.selectedDateKey,
+            // Standout Hero Score Summary Card
+            item(key = "hero_summary") {
+                HeroScoreSummaryCard(
                     userName = uiState.userName,
+                    dateKey = uiState.selectedDateKey,
+                    language = uiState.language,
+                    currentScore = uiState.actualGrandTotal,
+                    maxPossible = uiState.maxPossibleTotal,
                     completedTasks = uiState.completedTasksCount,
                     totalTasks = uiState.totalTasksCount,
-                    maxPossible = uiState.maxPossibleTotal,
+                    streakDays = uiState.streakDays,
+                    onGreetingClick = onGreetingClick,
                     onPreviousDay = onPreviousDay,
                     onNextDay = onNextDay,
-                    onNameChange = onNameChange
+                    modifier = Modifier.padding(horizontal = 14.dp)
                 )
             }
 
-            // Section A, B, C
-            listOf(SectionId.A, SectionId.B, SectionId.C).forEach { section ->
+            // Category Overview Pills / Quick Filter
+            item(key = "category_filters") {
+                CategoryFilterRow(
+                    selectedFilter = activeFilter,
+                    language = uiState.language,
+                    sectionScores = uiState.sectionScoresMap(),
+                    sectionMaxes = uiState.sectionMaxesMap(),
+                    onSelectFilter = onSelectFilter
+                )
+            }
+
+            // Filtered or Full Section Cards
+            sectionsToShow.forEach { section ->
                 item(key = "section_${section.code}") {
                     SectionCard(
                         section = section,
+                        language = uiState.language,
                         tasks = uiState.tasksForSection(section),
                         checkedTaskIds = uiState.checkedTaskIds,
-                        manualSubtotal = uiState.manualSubtotals[section].orEmpty(),
+                        sectionScore = uiState.sectionActualScore(section),
                         sectionMax = uiState.sectionMaxScore(section),
-                        verificationResult = uiState.verificationResult,
                         onToggleTask = onToggleTask,
-                        onManualSubtotalChange = { onManualSubtotalChange(section, it) },
                         onAddTaskClick = { onAddTaskClick(section) },
-                        onEditTaskClick = onEditTaskClick
+                        onEditTaskClick = onEditTaskClick,
+                        modifier = Modifier.padding(horizontal = 14.dp)
                     )
+                }
+
+                // Keep subtle inline banner ad between Section C and Section D in All view
+                if (activeFilter == null && section == SectionId.C) {
+                    item(key = "inline_ad_c_d") {
+                        InlineBannerAdSlot(
+                            language = uiState.language,
+                            modifier = Modifier.padding(horizontal = 14.dp)
+                        )
+                    }
                 }
             }
 
-            // Subtle Banner Ad Slot between Section C and Section D
-            item(key = "inline_ad_c_d") {
-                InlineBannerAdSlot()
-            }
-
-            // Section D
-            item(key = "section_D") {
-                SectionCard(
-                    section = SectionId.D,
-                    tasks = uiState.tasksForSection(SectionId.D),
-                    checkedTaskIds = uiState.checkedTaskIds,
-                    manualSubtotal = uiState.manualSubtotals[SectionId.D].orEmpty(),
-                    sectionMax = uiState.sectionMaxScore(SectionId.D),
-                    verificationResult = uiState.verificationResult,
-                    onToggleTask = onToggleTask,
-                    onManualSubtotalChange = { onManualSubtotalChange(SectionId.D, it) },
-                    onAddTaskClick = { onAddTaskClick(SectionId.D) },
-                    onEditTaskClick = onEditTaskClick
-                )
-            }
-
-            // Grand Total, Verification Helper, Copy/Share/Download Image & Reset Today
-            item(key = "verification_share") {
-                VerificationAndShareCard(
-                    manualGrandTotal = uiState.manualGrandTotal,
+            // Live Score Summary & Share Actions
+            item(key = "score_summary") {
+                ScoreSummaryAndShareCard(
+                    language = uiState.language,
+                    currentScore = uiState.actualGrandTotal,
                     maxPossibleTotal = uiState.maxPossibleTotal,
-                    verificationResult = uiState.verificationResult,
+                    streakDays = uiState.streakDays,
+                    sectionScores = uiState.sectionScoresMap(),
+                    sectionMaxes = uiState.sectionMaxesMap(),
                     isExportingImage = uiState.isExportingImage,
-                    onManualGrandTotalChange = onManualGrandTotalChange,
-                    onVerifyClick = onVerifyClick,
                     onCopyScoreClick = onCopyScoreClick,
                     onShareWhatsAppClick = onShareWhatsAppClick,
                     onDownloadImageClick = onDownloadImageClick,
-                    onResetTodayClick = onResetTodayClick
+                    onResetTodayClick = onResetTodayClick,
+                    modifier = Modifier.padding(horizontal = 14.dp)
                 )
             }
 
-            // Inspirational My Life Pledge Card at the bottom
+            // Inspirational My Life Pledge Card
             item(key = "life_pledge") {
-                LifePledgeCard()
+                LifePledgeCard(
+                    language = uiState.language,
+                    modifier = Modifier.padding(horizontal = 14.dp)
+                )
             }
         }
     }

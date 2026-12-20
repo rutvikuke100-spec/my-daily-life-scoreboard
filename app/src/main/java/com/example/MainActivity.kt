@@ -5,6 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,10 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckBox
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.rounded.CheckBox
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,24 +34,29 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.AppLanguage
 import com.example.data.SectionId
+import com.example.ui.components.EditNameDialog
 import com.example.ui.components.InAppReminderBanner
 import com.example.ui.components.InterstitialAdDialog
 import com.example.ui.components.ReminderDialog
 import com.example.ui.components.ScorecardTopBar
-import com.example.ui.components.StickyBottomBannerAd
+import com.example.ui.components.SplashScreen
 import com.example.ui.components.TaskEditorDialog
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.TodayScorecardScreen
@@ -62,7 +70,19 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ScorecardTheme {
-                ScorecardApp()
+                var showSplash by rememberSaveable { mutableStateOf(true) }
+
+                Crossfade(
+                    targetState = showSplash,
+                    animationSpec = tween(durationMillis = 520),
+                    label = "splash_to_dashboard"
+                ) { isSplash ->
+                    if (isSplash) {
+                        SplashScreen(onTimeout = { showSplash = false })
+                    } else {
+                        ScorecardApp()
+                    }
+                }
             }
         }
     }
@@ -74,6 +94,7 @@ fun ScorecardApp(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val lang = uiState.language
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { message ->
@@ -81,7 +102,6 @@ fun ScorecardApp(
         }
     }
 
-    // Handle system Back button when user is on the History tab
     BackHandler(enabled = uiState.activeTab == AppTab.HISTORY) {
         viewModel.selectTab(AppTab.TODAY)
     }
@@ -99,150 +119,181 @@ fun ScorecardApp(
                     .statusBarsPadding()
             ) {
                 ScorecardTopBar(
+                    language = lang,
                     reminderSettings = uiState.reminderSettings,
+                    isSharingCard = uiState.isSharingCard,
+                    onLanguageToggle = viewModel::toggleLanguage,
+                    onShareCardClick = viewModel::shareTodaysCardFromHeader,
                     onReminderClick = viewModel::openReminderDialog
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 InAppReminderBanner(
                     visible = uiState.showInAppReminderBanner,
+                    language = lang,
                     onDismiss = viewModel::dismissInAppReminderBanner
                 )
             }
         },
         bottomBar = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 2.dp,
-                    windowInsets = WindowInsets(0)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
                 ) {
-                    NavigationBarItem(
-                        selected = uiState.activeTab == AppTab.TODAY,
-                        onClick = { viewModel.selectTab(AppTab.TODAY) },
-                        modifier = Modifier.testTag("nav_tab_today"),
-                        icon = {
-                            Icon(
-                                imageVector = if (uiState.activeTab == AppTab.TODAY) {
-                                    Icons.Rounded.CheckBox
-                                } else {
-                                    Icons.Outlined.CheckBox
-                                },
-                                contentDescription = stringResource(R.string.tab_today)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(R.string.tab_today),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp,
+                        windowInsets = WindowInsets(0)
+                    ) {
+                        val todayLabel = if (lang == AppLanguage.MR) "डॅशबोर्ड" else "Dashboard"
+                        val analyticsLabel = if (lang == AppLanguage.MR) "मागील रेकॉर्ड" else "Analytics"
 
-                    NavigationBarItem(
-                        selected = uiState.activeTab == AppTab.HISTORY,
-                        onClick = { viewModel.selectTab(AppTab.HISTORY) },
-                        modifier = Modifier.testTag("nav_tab_history"),
-                        icon = {
-                            Icon(
-                                imageVector = if (uiState.activeTab == AppTab.HISTORY) {
-                                    Icons.Rounded.History
-                                } else {
-                                    Icons.Outlined.History
-                                },
-                                contentDescription = stringResource(R.string.tab_history)
+                        NavigationBarItem(
+                            selected = uiState.activeTab == AppTab.TODAY,
+                            onClick = { viewModel.selectTab(AppTab.TODAY) },
+                            modifier = Modifier.testTag("nav_tab_today"),
+                            icon = {
+                                Icon(
+                                    imageVector = if (uiState.activeTab == AppTab.TODAY) {
+                                        Icons.Rounded.Dashboard
+                                    } else {
+                                        Icons.Outlined.Dashboard
+                                    },
+                                    contentDescription = if (lang == AppLanguage.MR) "डॅशबोर्ड (आजचा दिवस)" else "Dashboard (Today)"
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = todayLabel,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer
                             )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(R.string.tab_history),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
                         )
-                    )
+
+                        NavigationBarItem(
+                            selected = uiState.activeTab == AppTab.HISTORY,
+                            onClick = { viewModel.selectTab(AppTab.HISTORY) },
+                            modifier = Modifier.testTag("nav_tab_history"),
+                            icon = {
+                                Icon(
+                                    imageVector = if (uiState.activeTab == AppTab.HISTORY) {
+                                        Icons.Rounded.Analytics
+                                    } else {
+                                        Icons.Outlined.Analytics
+                                    },
+                                    contentDescription = if (lang == AppLanguage.MR) "मागील रेकॉर्ड (Analytics)" else "History (Analytics)"
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = analyticsLabel,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                            )
+                        )
+                    }
                 }
-
-                // Sticky Bottom Banner Ad placeholder (320x50)
-                StickyBottomBannerAd(
-                    modifier = Modifier.navigationBarsPadding()
-                )
             }
         }
     ) { innerPadding ->
-        when (uiState.activeTab) {
-            AppTab.TODAY -> TodayScorecardScreen(
-                uiState = uiState,
-                onPreviousDay = { viewModel.shiftDate(-1) },
-                onNextDay = { viewModel.shiftDate(1) },
-                onNameChange = viewModel::onUserNameChanged,
-                onToggleTask = viewModel::toggleTask,
-                onManualSubtotalChange = viewModel::onManualSubtotalChanged,
-                onAddTaskClick = viewModel::openAddTaskDialog,
-                onEditTaskClick = viewModel::openEditTaskDialog,
-                onManualGrandTotalChange = viewModel::onManualGrandTotalChanged,
-                onVerifyClick = viewModel::verifyTotal,
-                onCopyScoreClick = viewModel::requestCopyScoreWithAd,
-                onShareWhatsAppClick = viewModel::requestShareWhatsAppWithAd,
-                onDownloadImageClick = viewModel::downloadScorecardImage,
-                onResetTodayClick = viewModel::showResetConfirmation,
-                modifier = Modifier.padding(innerPadding)
-            )
+        Crossfade(
+            targetState = uiState.activeTab,
+            animationSpec = tween(220),
+            label = "tab_crossfade"
+        ) { tab ->
+            when (tab) {
+                AppTab.TODAY -> TodayScorecardScreen(
+                    uiState = uiState,
+                    onGreetingClick = viewModel::openNameDialog,
+                    onPreviousDay = { viewModel.shiftDate(-1) },
+                    onNextDay = { viewModel.shiftDate(1) },
+                    onSelectFilter = viewModel::selectSectionFilter,
+                    onToggleTask = viewModel::toggleTask,
+                    onAddTaskClick = viewModel::openAddTaskDialog,
+                    onEditTaskClick = viewModel::openEditTaskDialog,
+                    onCopyScoreClick = viewModel::requestCopyScoreWithAd,
+                    onShareWhatsAppClick = viewModel::requestShareWhatsAppWithAd,
+                    onDownloadImageClick = viewModel::downloadScorecardImage,
+                    onResetTodayClick = viewModel::showResetConfirmation,
+                    modifier = Modifier.padding(innerPadding)
+                )
 
-            AppTab.HISTORY -> HistoryScreen(
-                history = uiState.history,
-                maxPossibleTotal = uiState.maxPossibleTotal,
-                onOpenDate = viewModel::openHistoryDate,
-                onDeleteDate = viewModel::deleteHistoryRecord,
-                modifier = Modifier.padding(innerPadding)
-            )
+                AppTab.HISTORY -> HistoryScreen(
+                    history = uiState.history,
+                    streakDays = uiState.streakDays,
+                    maxPossibleTotal = uiState.maxPossibleTotal,
+                    language = lang,
+                    onOpenDate = viewModel::openHistoryDate,
+                    onDeleteDate = viewModel::deleteHistoryRecord,
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
         }
     }
 
-    // Add / Edit Custom Task Dialog
+    if (uiState.showNameDialog) {
+        EditNameDialog(
+            initialName = uiState.userName,
+            language = lang,
+            onDismiss = viewModel::dismissNameDialog,
+            onSave = viewModel::saveUserName
+        )
+    }
+
     if (uiState.showTaskEditor) {
         TaskEditorDialog(
             initialTask = uiState.editingTask,
             defaultSection = uiState.addingTaskSection ?: SectionId.A,
+            language = lang,
             onDismiss = viewModel::dismissTaskEditor,
             onSave = viewModel::saveTask,
             onDelete = viewModel::deleteTask
         )
     }
 
-    // Daily Reminder Dialog
     if (uiState.showReminderDialog) {
         ReminderDialog(
             initialSettings = uiState.reminderSettings,
+            language = lang,
             onDismiss = viewModel::dismissReminderDialog,
             onSave = viewModel::saveReminderSettings,
             onTestReminder = viewModel::triggerTestReminder
         )
     }
 
-    // Reset Today Confirmation Dialog
     if (uiState.showResetDialog) {
         AlertDialog(
             onDismissRequest = viewModel::dismissResetConfirmation,
             shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
-                    text = stringResource(R.string.reset_dialog_title),
+                    text = if (lang == AppLanguage.MR) "आजचे स्कोअरकार्ड रीसेट करायचे?" else "Reset Today's Scorecard?",
                     style = MaterialTheme.typography.titleLarge
                 )
             },
             text = {
                 Text(
-                    text = stringResource(R.string.reset_dialog_body),
+                    text = if (lang == AppLanguage.MR) {
+                        "निवडलेल्या तारखेचे सर्व टिक मार्क पुसले जातील."
+                    } else {
+                        "All checked tasks for the selected date will be cleared."
+                    },
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -256,7 +307,7 @@ fun ScorecardApp(
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text(text = stringResource(R.string.btn_reset_today))
+                    Text(text = if (lang == AppLanguage.MR) "आजचे रीसेट करा" else "Reset")
                 }
             },
             dismissButton = {
@@ -264,14 +315,16 @@ fun ScorecardApp(
                     onClick = viewModel::dismissResetConfirmation,
                     modifier = Modifier.testTag("cancel_reset_button")
                 ) {
-                    Text(text = stringResource(R.string.btn_cancel))
+                    Text(text = if (lang == AppLanguage.MR) "रद्द करा" else "Cancel")
                 }
             }
         )
     }
 
-    // Simulated Interstitial Ad Modal before Copy / WhatsApp Share
     if (uiState.pendingInterstitialAction != null) {
-        InterstitialAdDialog(onComplete = viewModel::completeInterstitialAction)
+        InterstitialAdDialog(
+            language = lang,
+            onComplete = viewModel::completeInterstitialAction
+        )
     }
 }

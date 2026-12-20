@@ -1,11 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,13 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
@@ -33,8 +24,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,26 +32,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
-import com.example.data.VerificationResult
+import com.example.data.AppLanguage
+import com.example.data.SectionId
 import com.example.ui.theme.InterFontFamily
-import com.example.ui.theme.NumericGrandStyle
 import com.example.ui.theme.WhatsAppGreen
 
 @Composable
-fun VerificationAndShareCard(
-    manualGrandTotal: String,
+fun ScoreSummaryAndShareCard(
+    language: AppLanguage,
+    currentScore: Int,
     maxPossibleTotal: Int,
-    verificationResult: VerificationResult,
+    streakDays: Int,
+    sectionScores: Map<SectionId, Int>,
+    sectionMaxes: Map<SectionId, Int>,
     isExportingImage: Boolean,
-    onManualGrandTotalChange: (String) -> Unit,
-    onVerifyClick: () -> Unit,
     onCopyScoreClick: () -> Unit,
     onShareWhatsAppClick: () -> Unit,
     onDownloadImageClick: () -> Unit,
@@ -70,203 +56,113 @@ fun VerificationAndShareCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("score_summary_card"),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Grand total entry row
-            Column(
+            // Live calculated grand score header
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "आजचा अंतिम स्कोअर ($maxPossibleTotal पैकी)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "अ + ब + क + ड ची एकूण बेरीज येथे लिहा",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    OutlinedTextField(
-                        value = manualGrandTotal,
-                        onValueChange = onManualGrandTotalChange,
-                        modifier = Modifier
-                            .width(124.dp)
-                            .testTag("grand_total_input"),
-                        textStyle = NumericGrandStyle.copy(
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.primary
-                        ),
-                        placeholder = {
-                            Text(
-                                text = "0",
-                                style = NumericGrandStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center
-                            )
-                        },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                            focusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.16f),
-                            unfocusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.16f)
-                        )
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
+                Column {
                     Text(
-                        text = "/ $maxPossibleTotal",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = if (language == AppLanguage.MR) "आजचा एकूण स्कोअर" else "Today's Total Score",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    if (streakDays > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocalFireDepartment,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = if (language == AppLanguage.MR) {
+                                    "$streakDays दिवस स्ट्रीक सुरू!"
+                                } else {
+                                    "$streakDays-day streak active!"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Text(
+                            text = currentScore.toString(),
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 26.sp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = " / $maxPossibleTotal",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                            modifier = Modifier.padding(bottom = 3.dp)
+                        )
+                    }
                 }
             }
 
-            // Prominent Verify Total button
-            Button(
-                onClick = onVerifyClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("verify_total_button"),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+            // Section score pills
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Calculate,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.btn_verify_total),
-                    style = MaterialTheme.typography.titleSmall
-                )
-            }
-
-            // Animated verification feedback badge
-            AnimatedVisibility(
-                visible = verificationResult !is VerificationResult.Idle,
-                enter = expandVertically(
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
-                ) + fadeIn() + scaleIn(initialScale = 0.94f)
-            ) {
-                when (verificationResult) {
-                    is VerificationResult.ExactMatch -> {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("verify_correct_badge"),
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                SectionId.entries.forEach { sec ->
+                    val score = sectionScores[sec] ?: 0
+                    val max = sectionMaxes[sec] ?: sec.defaultMax
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(30.dp)
-                                )
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.badge_verify_correct),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Text(
-                                        text = "शाब्बास! सर्व विभागांची व एकूण बेरीज (${verificationResult.grandTotal}/${verificationResult.maxPossible}) अगदी बरोबर आहे.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
-                            }
+                            Text(
+                                text = sec.localizedShort(language),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "$score/$max",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
-
-                    is VerificationResult.Mismatch -> {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("verify_mismatch_card"),
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Info,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Text(
-                                        text = "कृपया पुन्हा एकदा बेरीज तपासा",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                }
-
-                                verificationResult.sectionIssues.forEach { issue ->
-                                    val entered = issue.enteredValue?.toString() ?: "रिकामे"
-                                    Text(
-                                        text = "• विभाग ${issue.section.shortLabel} (${issue.section.code}): तुम्ही $entered लिहिले, बरोबर बेरीज ${issue.actualValue} आहे.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                }
-
-                                if (!verificationResult.grandMatches) {
-                                    val grandEntered = verificationResult.grandEnteredValue?.toString() ?: "रिकामे"
-                                    Text(
-                                        text = "• एकूण बेरीज: तुम्ही $grandEntered लिहिले, बरोबर एकूण बेरीज ${verificationResult.grandActualValue} आहे.",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    VerificationResult.Idle -> Unit
                 }
             }
 
@@ -276,7 +172,7 @@ fun VerificationAndShareCard(
                     onClick = onCopyScoreClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(48.dp)
                         .testTag("copy_score_button"),
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary)
@@ -288,7 +184,11 @@ fun VerificationAndShareCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.btn_copy_score),
+                        text = if (language == AppLanguage.MR) {
+                            "आजचा स्कोअर कॉपी करा"
+                        } else {
+                            "Copy Today's Score"
+                        },
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -301,7 +201,7 @@ fun VerificationAndShareCard(
                         onClick = onShareWhatsAppClick,
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .height(48.dp)
                             .testTag("share_whatsapp_button"),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp),
@@ -317,7 +217,7 @@ fun VerificationAndShareCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "WhatsApp शेअर",
+                            text = if (language == AppLanguage.MR) "WhatsApp शेअर" else "WhatsApp",
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1
                         )
@@ -328,7 +228,7 @@ fun VerificationAndShareCard(
                         enabled = !isExportingImage,
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .height(48.dp)
                             .testTag("download_image_button"),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp)
@@ -347,7 +247,7 @@ fun VerificationAndShareCard(
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.btn_download_image),
+                            text = if (language == AppLanguage.MR) "इमेज डाउनलोड" else "Save Card",
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1
                         )
@@ -355,7 +255,6 @@ fun VerificationAndShareCard(
                 }
             }
 
-            // Reset Today button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
@@ -374,7 +273,7 @@ fun VerificationAndShareCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.btn_reset_today),
+                        text = if (language == AppLanguage.MR) "आजचे रीसेट करा" else "Reset Today",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }

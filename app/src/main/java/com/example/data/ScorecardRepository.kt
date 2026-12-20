@@ -11,6 +11,7 @@ class ScorecardRepository(
     val allTasks: Flow<List<TaskEntity>> = dao.observeAllTasks()
     val allRecords: Flow<List<DailyRecordEntity>> = dao.observeAllRecords()
     val userNameFlow: Flow<String> = prefs.userNameFlow
+    val languageFlow: Flow<AppLanguage> = prefs.languageFlow
     val reminderSettingsFlow: Flow<ReminderSettings> = prefs.reminderSettingsFlow
 
     suspend fun ensureDefaultTasksSeeded() {
@@ -21,6 +22,8 @@ class ScorecardRepository(
 
     suspend fun saveUserName(name: String) = prefs.saveUserName(name)
 
+    suspend fun saveLanguage(language: AppLanguage) = prefs.saveLanguage(language)
+
     suspend fun saveReminderSettings(settings: ReminderSettings) = prefs.saveReminderSettings(settings)
 
     suspend fun getRecord(dateKey: String): DailyRecordEntity? = dao.getRecordByDate(dateKey)
@@ -29,8 +32,7 @@ class ScorecardRepository(
         dateKey: String,
         userName: String,
         checkedIds: Set<Long>,
-        manualSubtotals: Map<SectionId, String>,
-        manualGrandTotal: String,
+        sectionTotals: Map<SectionId, Int>,
         actualGrandTotal: Int
     ) {
         val checkedJson = JSONArray().apply {
@@ -39,7 +41,7 @@ class ScorecardRepository(
 
         val subtotalsJson = JSONObject().apply {
             SectionId.entries.forEach { sec ->
-                put(sec.code, manualSubtotals[sec].orEmpty())
+                put(sec.code, (sectionTotals[sec] ?: 0).toString())
             }
         }.toString()
 
@@ -49,7 +51,7 @@ class ScorecardRepository(
                 userName = userName,
                 checkedTaskIdsJson = checkedJson,
                 manualSubtotalsJson = subtotalsJson,
-                manualGrandTotal = manualGrandTotal,
+                manualGrandTotal = actualGrandTotal.toString(),
                 actualGrandTotal = actualGrandTotal,
                 updatedAt = System.currentTimeMillis()
             )

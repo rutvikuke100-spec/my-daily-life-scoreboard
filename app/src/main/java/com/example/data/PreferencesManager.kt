@@ -21,10 +21,15 @@ class PreferencesManager(private val context: Context) {
         val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
         val REMINDER_HOUR = intPreferencesKey("reminder_hour")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
     }
 
     val userNameFlow: Flow<String> = context.scorecardDataStore.data.map { prefs ->
         prefs[Keys.USER_NAME] ?: ""
+    }
+
+    val languageFlow: Flow<AppLanguage> = context.scorecardDataStore.data.map { prefs ->
+        AppLanguage.fromCode(prefs[Keys.APP_LANGUAGE] ?: AppLanguage.MR.code)
     }
 
     val reminderSettingsFlow: Flow<ReminderSettings> = context.scorecardDataStore.data.map { prefs ->
@@ -38,6 +43,12 @@ class PreferencesManager(private val context: Context) {
     suspend fun saveUserName(name: String) {
         context.scorecardDataStore.edit { prefs ->
             prefs[Keys.USER_NAME] = name
+        }
+    }
+
+    suspend fun saveLanguage(language: AppLanguage) {
+        context.scorecardDataStore.edit { prefs ->
+            prefs[Keys.APP_LANGUAGE] = language.code
         }
     }
 

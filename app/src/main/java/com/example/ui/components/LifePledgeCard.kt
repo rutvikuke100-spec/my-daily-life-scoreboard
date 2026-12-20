@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -32,39 +31,40 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.AppLanguage
 import com.example.data.PLEDGE_TEXT
 import com.example.data.PLEDGE_TITLE
 
 @Composable
-fun LifePledgeCard(modifier: Modifier = Modifier) {
+fun LifePledgeCard(
+    language: AppLanguage = AppLanguage.MR,
+    modifier: Modifier = Modifier
+) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("life_pledge_card"),
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f)),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)),
         shadowElevation = 2.dp
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Generated serene watercolor sunrise banner behind the pledge text
             Image(
                 painter = painterResource(id = R.drawable.img_pledge_banner),
-                contentDescription = "सकाळच्या सूर्योदयाचे शांत चित्र",
-                modifier = Modifier
-                    .matchParentSize(),
+                contentDescription = if (language == AppLanguage.MR) "सकाळच्या सूर्योदयाचे शांत चित्र" else "Peaceful morning sunrise artwork",
+                modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop,
-                alpha = 0.38f
+                alpha = 0.24f
             )
 
-            // Warm soft translucent gradient overlay for crystal-clear Marathi readability
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
                             )
                         )
                     )
@@ -73,9 +73,9 @@ fun LifePledgeCard(modifier: Modifier = Modifier) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 24.dp),
+                    .padding(horizontal = 20.dp, vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
@@ -83,7 +83,7 @@ fun LifePledgeCard(modifier: Modifier = Modifier) {
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -91,11 +91,11 @@ fun LifePledgeCard(modifier: Modifier = Modifier) {
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
-                            text = PLEDGE_TITLE,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            text = if (language == AppLanguage.MR) PLEDGE_TITLE else "$PLEDGE_TITLE • My Life Pledge",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
@@ -104,21 +104,30 @@ fun LifePledgeCard(modifier: Modifier = Modifier) {
                 Text(
                     text = PLEDGE_TEXT,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 17.sp,
-                        lineHeight = 29.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 27.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
+                if (language == AppLanguage.EN) {
+                    Text(
+                        text = "\"I live a healthy, joyful, independent, and financially prosperous life. I empower others and celebrate life.\"",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Box(
                     modifier = Modifier
-                        .size(width = 64.dp, height = 3.dp)
+                        .size(width = 56.dp, height = 3.dp)
                         .background(
-                            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f),
                             shape = RoundedCornerShape(2.dp)
                         )
                 )

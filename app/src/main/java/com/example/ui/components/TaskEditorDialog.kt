@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +21,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,11 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
+import com.example.data.AppLanguage
 import com.example.data.SectionId
 import com.example.data.TaskEntity
 import com.example.ui.theme.InterFontFamily
@@ -48,6 +47,7 @@ import com.example.ui.theme.InterFontFamily
 fun TaskEditorDialog(
     initialTask: TaskEntity?,
     defaultSection: SectionId,
+    language: AppLanguage,
     onDismiss: () -> Unit,
     onSave: (section: SectionId, title: String, points: Int) -> Unit,
     onDelete: (TaskEntity) -> Unit
@@ -64,7 +64,12 @@ fun TaskEditorDialog(
         shape = RoundedCornerShape(24.dp),
         title = {
             Text(
-                text = if (initialTask == null) "नवीन कार्य जोडा" else "कार्य बदला",
+                text = when {
+                    initialTask == null && language == AppLanguage.MR -> "नवीन कार्य जोडा"
+                    initialTask == null -> "Add New Task"
+                    language == AppLanguage.MR -> "कार्य बदला"
+                    else -> "Edit Task"
+                },
                 style = MaterialTheme.typography.titleLarge
             )
         },
@@ -76,8 +81,15 @@ fun TaskEditorDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("task_title_input"),
-                    label = { Text("कार्याचे नाव") },
-                    placeholder = { Text("उदा. सकाळी १५ मिनिटे वाचन") },
+                    label = {
+                        Text(if (language == AppLanguage.MR) "कार्याचे नाव" else "Task title")
+                    },
+                    placeholder = {
+                        Text(
+                            if (language == AppLanguage.MR) "उदा. सकाळी १५ मिनिटे वाचन"
+                            else "e.g., 15 min morning reading"
+                        )
+                    },
                     singleLine = false,
                     maxLines = 3,
                     shape = RoundedCornerShape(14.dp)
@@ -85,7 +97,7 @@ fun TaskEditorDialog(
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "विभाग निवडा",
+                        text = if (language == AppLanguage.MR) "विभाग निवडा" else "Section",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -117,7 +129,7 @@ fun TaskEditorDialog(
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Text(
-                                        text = sec.shortLabel,
+                                        text = sec.localizedShort(language),
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = if (selected) {
                                             MaterialTheme.colorScheme.onPrimary
@@ -138,7 +150,7 @@ fun TaskEditorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "गुण (Points)",
+                        text = if (language == AppLanguage.MR) "गुण" else "Points",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -153,7 +165,7 @@ fun TaskEditorDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Remove,
-                                contentDescription = "गुण कमी करा",
+                                contentDescription = if (language == AppLanguage.MR) "गुण कमी करा" else "Decrease points",
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -172,7 +184,7 @@ fun TaskEditorDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
-                                contentDescription = "गुण वाढवा",
+                                contentDescription = if (language == AppLanguage.MR) "गुण वाढवा" else "Increase points",
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -180,10 +192,15 @@ fun TaskEditorDialog(
                 }
 
                 if (initialTask != null) {
-                    TextButton(
+                    OutlinedButton(
                         onClick = { onDelete(initialTask) },
-                        modifier = Modifier.testTag("delete_task_button"),
-                        colors = ButtonDefaults.textButtonColors(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("delete_task_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         )
                     ) {
@@ -193,7 +210,10 @@ fun TaskEditorDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.btn_delete_task))
+                        Text(
+                            text = if (language == AppLanguage.MR) "हे कार्य हटवा" else "Delete Task",
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
             }
@@ -205,7 +225,7 @@ fun TaskEditorDialog(
                 modifier = Modifier.testTag("save_task_button"),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text(text = stringResource(R.string.btn_save))
+                Text(text = if (language == AppLanguage.MR) "जतन करा" else "Save")
             }
         },
         dismissButton = {
@@ -213,7 +233,7 @@ fun TaskEditorDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("cancel_task_button")
             ) {
-                Text(text = stringResource(R.string.btn_cancel))
+                Text(text = if (language == AppLanguage.MR) "रद्द करा" else "Cancel")
             }
         }
     )
