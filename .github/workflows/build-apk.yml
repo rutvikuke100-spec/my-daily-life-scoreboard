@@ -19,28 +19,28 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Decode Keystore & Create Properties Files
+      - name: Generate Clean Keystore & Properties
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > my-upload-key.jks
+          keytool -genkey -v -keystore my-upload-key.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias my-key-alias -storepass 123456 -keypass 123456 -dname "CN=Android, OU=Dev, O=App, L=City, S=State, C=IN"
           cp my-upload-key.jks app/my-upload-key.jks
 
           cat <<EOF >> gradle.properties
           MYAPP_UPLOAD_STORE_FILE=my-upload-key.jks
-          MYAPP_UPLOAD_KEY_ALIAS=${{ secrets.KEY_ALIAS }}
-          MYAPP_UPLOAD_STORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}
-          MYAPP_UPLOAD_KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}
+          MYAPP_UPLOAD_KEY_ALIAS=my-key-alias
+          MYAPP_UPLOAD_STORE_PASSWORD=123456
+          MYAPP_UPLOAD_KEY_PASSWORD=123456
           RELEASE_STORE_FILE=my-upload-key.jks
-          RELEASE_KEY_ALIAS=${{ secrets.KEY_ALIAS }}
-          RELEASE_STORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}
-          RELEASE_KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}
+          RELEASE_KEY_ALIAS=my-key-alias
+          RELEASE_STORE_PASSWORD=123456
+          RELEASE_KEY_PASSWORD=123456
           KEYSTORE_FILE=my-upload-key.jks
-          KEY_ALIAS=${{ secrets.KEY_ALIAS }}
-          KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS=my-key-alias
+          KEYSTORE_PASSWORD=123456
+          KEY_PASSWORD=123456
           storeFile=my-upload-key.jks
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
+          keyAlias=my-key-alias
+          storePassword=123456
+          keyPassword=123456
           EOF
 
           cp gradle.properties keystore.properties
@@ -51,22 +51,24 @@ jobs:
       - name: Build Signed Release APK
         env:
           MYAPP_UPLOAD_STORE_FILE: my-upload-key.jks
-          MYAPP_UPLOAD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          MYAPP_UPLOAD_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          MYAPP_UPLOAD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          MYAPP_UPLOAD_KEY_ALIAS: my-key-alias
+          MYAPP_UPLOAD_STORE_PASSWORD: 123456
+          MYAPP_UPLOAD_KEY_PASSWORD: 123456
+          KEYSTORE_PASSWORD: 123456
+          KEY_ALIAS: my-key-alias
+          KEY_PASSWORD: 123456
+          STORE_PASSWORD: 123456
         run: |
           ./gradlew assembleRelease \
             -Pandroid.injected.signing.store.file=$(pwd)/my-upload-key.jks \
-            -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
-            -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
-            -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
+            -Pandroid.injected.signing.store.password="123456" \
+            -Pandroid.injected.signing.key.alias="my-key-alias" \
+            -Pandroid.injected.signing.key.password="123456"
 
-      - name: Upload Signed APK
+      - name: Upload Signed APK & Keystore
         uses: actions/upload-artifact@v4
         with:
-          name: signed-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: signed-release-apk-and-key
+          path: |
+            app/build/outputs/apk/release/*.apk
+            my-upload-key.jks
