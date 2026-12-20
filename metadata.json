@@ -1,0 +1,6 @@
+{
+  "name": "जीवनसंकल्प",
+  "description": "दैनंदिन 75 गुणांचे स्कोअरकार्ड, अचूक बेरीज तपासणी, मागील रेकॉर्ड, स्मरणपत्र आणि माझा जीवनसंकल्प.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
