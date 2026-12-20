@@ -1,0 +1,19 @@
+name: Generate Keystore
+on:
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate JKS and Base64
+        run: |
+          keytool -genkey -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-key-alias -storepass 123456 -keypass 123456 -dname "CN=Android, OU=Dev, O=App, L=City, S=State, C=IN"
+          base64 -w 0 release-key.jks > keystore_base64.txt
+      - name: Upload Keystore Files
+        uses: actions/upload-artifact@v4
+        with:
+          name: keystore-bundle
+          path: |
+            release-key.jks
+            keystore_base64.txt
