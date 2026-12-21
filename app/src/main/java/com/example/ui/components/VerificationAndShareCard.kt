@@ -48,7 +48,9 @@ fun ScoreSummaryAndShareCard(
     streakDays: Int,
     sectionScores: Map<SectionId, Int>,
     sectionMaxes: Map<SectionId, Int>,
+    isSavingRecord: Boolean,
     isExportingImage: Boolean,
+    onSaveRecordClick: () -> Unit,
     onCopyScoreClick: () -> Unit,
     onShareWhatsAppClick: () -> Unit,
     onDownloadImageClick: () -> Unit,
@@ -77,7 +79,7 @@ fun ScoreSummaryAndShareCard(
             ) {
                 Column {
                     Text(
-                        text = if (language == AppLanguage.MR) "आजचा एकूण स्कोअर" else "Today's Total Score",
+                        text = if (language == AppLanguage.MR) "आजचा एकूण स्कोर" else "Today's Total Score",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -135,7 +137,7 @@ fun ScoreSummaryAndShareCard(
             // Section score pills
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 SectionId.entries.forEach { sec ->
                     val score = sectionScores[sec] ?: 0
@@ -146,28 +148,61 @@ fun ScoreSummaryAndShareCard(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                     ) {
                         Column(
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
                                 text = sec.localizedShort(language),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
                             )
                             Text(
                                 text = "$score/$max",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
                             )
                         }
                     }
                 }
             }
 
-            // Copy & Share Actions
+            // Save Record + Copy & Share Actions
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onSaveRecordClick,
+                    enabled = !isSavingRecord,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("save_record_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    if (isSavingRecord) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = if (language == AppLanguage.MR) {
+                            "💾 आजचा स्कोर सेव्ह करा (Save Record)"
+                        } else {
+                            "💾 Save Today's Record"
+                        },
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+
                 OutlinedButton(
                     onClick = onCopyScoreClick,
                     modifier = Modifier
@@ -185,7 +220,7 @@ fun ScoreSummaryAndShareCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (language == AppLanguage.MR) {
-                            "आजचा स्कोअर कॉपी करा"
+                            "आजचा स्कोर कॉपी करा"
                         } else {
                             "Copy Today's Score"
                         },

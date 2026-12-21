@@ -29,42 +29,55 @@ enum class SectionId(
 ) {
     A(
         code = "A",
-        titleMr = "विभाग अ: आरोग्य व ऊर्जा",
-        titleEn = "Section A: Health & Energy",
-        subtitleEn = "Health & Energy",
-        shortLabelMr = "अ",
-        shortLabelEn = "A",
-        defaultMax = 20
+        titleMr = "विभाग १",
+        titleEn = "Category 1",
+        subtitleEn = "Category 1",
+        shortLabelMr = "१",
+        shortLabelEn = "1",
+        defaultMax = 41
     ),
     B(
         code = "B",
-        titleMr = "विभाग ब: मन, आनंद व नातेसंबंध",
-        titleEn = "Section B: Mind, Joy & Bonds",
-        subtitleEn = "Mind, Joy & Relationships",
-        shortLabelMr = "ब",
-        shortLabelEn = "B",
-        defaultMax = 20
+        titleMr = "विभाग २",
+        titleEn = "Category 2",
+        subtitleEn = "Category 2",
+        shortLabelMr = "२",
+        shortLabelEn = "2",
+        defaultMax = 10
     ),
     C(
         code = "C",
-        titleMr = "विभाग क: स्वावलंबन व आर्थिक समृद्धी",
-        titleEn = "Section C: Growth & Prosperity",
-        subtitleEn = "Growth & Prosperity",
-        shortLabelMr = "क",
-        shortLabelEn = "C",
-        defaultMax = 20
+        titleMr = "विभाग ३",
+        titleEn = "Category 3",
+        subtitleEn = "Category 3",
+        shortLabelMr = "३",
+        shortLabelEn = "3",
+        defaultMax = 10
     ),
     D(
         code = "D",
-        titleMr = "विभाग ड: सेवा, सक्षमीकरण व उत्सव",
-        titleEn = "Section D: Empowerment & Joy",
-        subtitleEn = "Empowerment & Celebration",
-        shortLabelMr = "ड",
-        shortLabelEn = "D",
-        defaultMax = 15
+        titleMr = "विभाग ४",
+        titleEn = "Category 4",
+        subtitleEn = "Category 4",
+        shortLabelMr = "४",
+        shortLabelEn = "4",
+        defaultMax = 9
+    ),
+    E(
+        code = "E",
+        titleMr = "विभाग ५",
+        titleEn = "Category 5",
+        subtitleEn = "Category 5",
+        shortLabelMr = "५",
+        shortLabelEn = "5",
+        defaultMax = 5
     );
 
-    fun localizedTitle(lang: AppLanguage): String = if (lang == AppLanguage.MR) titleMr else titleEn
+    fun localizedTitle(lang: AppLanguage, customTitles: Map<SectionId, String> = emptyMap()): String {
+        val custom = customTitles[this]?.trim().orEmpty()
+        return custom.ifEmpty { if (lang == AppLanguage.MR) titleMr else titleEn }
+    }
+
     fun localizedShort(lang: AppLanguage): String = if (lang == AppLanguage.MR) shortLabelMr else shortLabelEn
 
     val shortLabel: String get() = shortLabelMr

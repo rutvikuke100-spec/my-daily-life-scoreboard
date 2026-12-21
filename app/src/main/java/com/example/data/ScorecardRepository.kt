@@ -12,13 +12,22 @@ class ScorecardRepository(
     val allRecords: Flow<List<DailyRecordEntity>> = dao.observeAllRecords()
     val userNameFlow: Flow<String> = prefs.userNameFlow
     val languageFlow: Flow<AppLanguage> = prefs.languageFlow
+    val sectionTitlesFlow: Flow<Map<SectionId, String>> = prefs.sectionTitlesFlow
     val reminderSettingsFlow: Flow<ReminderSettings> = prefs.reminderSettingsFlow
 
     suspend fun ensureDefaultTasksSeeded() {
-        if (dao.getTaskCount() == 0) {
+        val currentVersion = prefs.getStructureVersion()
+        if (currentVersion < CURRENT_STRUCTURE_VERSION) {
+            dao.deleteAllTasks()
+            dao.insertTasks(ScorecardDatabase.defaultSeedTasks())
+            prefs.setStructureVersion(CURRENT_STRUCTURE_VERSION)
+        } else if (dao.getTaskCount() == 0) {
             dao.insertTasks(ScorecardDatabase.defaultSeedTasks())
         }
     }
+
+    suspend fun saveSectionTitle(section: SectionId, title: String) =
+        prefs.saveSectionTitle(section, title)
 
     suspend fun saveUserName(name: String) = prefs.saveUserName(name)
 
@@ -65,7 +74,7 @@ class ScorecardRepository(
             TaskEntity(
                 sectionCode = section.code,
                 title = title.trim(),
-                points = points.coerceIn(1, 25),
+                points = points.coerceIn(1, 99),
                 sortOrder = 99,
                 isCustom = true
             )
@@ -77,7 +86,7 @@ class ScorecardRepository(
             task.copy(
                 sectionCode = section.code,
                 title = title.trim(),
-                points = points.coerceIn(1, 25)
+                points = points.coerceIn(1, 99)
             )
         )
     }
@@ -85,6 +94,8 @@ class ScorecardRepository(
     suspend fun deleteTask(taskId: Long) = dao.deleteTaskById(taskId)
 
     companion object {
+        const val CURRENT_STRUCTURE_VERSION = 2
+
         fun parseCheckedIds(json: String): Set<Long> {
             val result = mutableSetOf<Long>()
             runCatching {

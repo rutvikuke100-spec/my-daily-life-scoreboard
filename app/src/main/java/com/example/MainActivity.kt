@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.AppLanguage
 import com.example.data.SectionId
+import com.example.ui.components.EditCategoryTitleDialog
 import com.example.ui.components.EditNameDialog
 import com.example.ui.components.InAppReminderBanner
 import com.example.ui.components.InterstitialAdDialog
@@ -227,6 +228,8 @@ fun ScorecardApp(
                     onToggleTask = viewModel::toggleTask,
                     onAddTaskClick = viewModel::openAddTaskDialog,
                     onEditTaskClick = viewModel::openEditTaskDialog,
+                    onEditSectionTitleClick = viewModel::openEditSectionTitleDialog,
+                    onSaveRecordClick = viewModel::saveTodaysRecord,
                     onCopyScoreClick = viewModel::requestCopyScoreWithAd,
                     onShareWhatsAppClick = viewModel::requestShareWhatsAppWithAd,
                     onDownloadImageClick = viewModel::downloadScorecardImage,
@@ -264,6 +267,17 @@ fun ScorecardApp(
             onDismiss = viewModel::dismissTaskEditor,
             onSave = viewModel::saveTask,
             onDelete = viewModel::deleteTask
+        )
+    }
+
+    val editingSection = uiState.editingSectionTitle
+    if (uiState.showSectionTitleEditor && editingSection != null) {
+        EditCategoryTitleDialog(
+            section = editingSection,
+            initialTitle = uiState.customSectionTitles[editingSection].orEmpty(),
+            language = lang,
+            onDismiss = viewModel::dismissSectionTitleEditor,
+            onSave = { newTitle -> viewModel.saveSectionTitle(editingSection, newTitle) }
         )
     }
 

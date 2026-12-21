@@ -396,7 +396,7 @@ private fun HistoryRecordCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(end = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 SectionId.entries.forEach { sec ->
                     Surface(
@@ -405,21 +405,23 @@ private fun HistoryRecordCard(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${sec.localizedShort(language)}: ",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "${sec.localizedShort(language)}:",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
                             )
                             Text(
                                 text = (entry.sectionActuals[sec] ?: 0).toString(),
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
                             )
                         }
                     }

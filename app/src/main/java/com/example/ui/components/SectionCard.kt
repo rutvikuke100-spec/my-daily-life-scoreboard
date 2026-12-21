@@ -56,6 +56,8 @@ fun SectionCard(
     onToggleTask: (Long) -> Unit,
     onAddTaskClick: () -> Unit,
     onEditTaskClick: (TaskEntity) -> Unit,
+    sectionTitles: Map<SectionId, String> = emptyMap(),
+    onEditSectionTitleClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val safeMax = sectionMax.coerceAtLeast(1)
@@ -100,7 +102,11 @@ fun SectionCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onEditSectionTitleClick)
+                            .padding(vertical = 2.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -124,7 +130,7 @@ fun SectionCard(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = section.localizedTitle(language),
+                                text = section.localizedTitle(language, sectionTitles),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
@@ -142,20 +148,34 @@ fun SectionCard(
                         }
                     }
 
-                    TextButton(
-                        onClick = onAddTaskClick,
-                        modifier = Modifier.testTag("add_task_section_${section.code.lowercase()}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = if (language == AppLanguage.MR) "कार्य जोडा" else "Add task",
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(
-                            text = if (language == AppLanguage.MR) "जोडा" else "Add",
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onEditSectionTitleClick,
+                            modifier = Modifier.testTag("edit_section_title_${section.code.lowercase()}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = if (language == AppLanguage.MR) "विभागाचे नाव बदला" else "Edit category title",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+
+                        TextButton(
+                            onClick = onAddTaskClick,
+                            modifier = Modifier.testTag("add_task_section_${section.code.lowercase()}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = if (language == AppLanguage.MR) "कार्य जोडा" else "Add task",
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = if (language == AppLanguage.MR) "जोडा" else "Add",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
                 }
 

@@ -32,6 +32,8 @@ fun TodayScorecardScreen(
     onToggleTask: (Long) -> Unit,
     onAddTaskClick: (SectionId) -> Unit,
     onEditTaskClick: (TaskEntity) -> Unit,
+    onEditSectionTitleClick: (SectionId) -> Unit,
+    onSaveRecordClick: () -> Unit,
     onCopyScoreClick: () -> Unit,
     onShareWhatsAppClick: () -> Unit,
     onDownloadImageClick: () -> Unit,
@@ -79,9 +81,10 @@ fun TodayScorecardScreen(
                 CategoryFilterRow(
                     selectedFilter = activeFilter,
                     language = uiState.language,
-                    sectionScores = uiState.sectionScoresMap(),
-                    sectionMaxes = uiState.sectionMaxesMap(),
-                    onSelectFilter = onSelectFilter
+                    sectionScores = uiState.sectionScores,
+                    sectionMaxes = uiState.sectionMaxes,
+                    onSelectFilter = onSelectFilter,
+                    sectionTitles = uiState.customSectionTitles
                 )
             }
 
@@ -98,6 +101,8 @@ fun TodayScorecardScreen(
                         onToggleTask = onToggleTask,
                         onAddTaskClick = { onAddTaskClick(section) },
                         onEditTaskClick = onEditTaskClick,
+                        sectionTitles = uiState.customSectionTitles,
+                        onEditSectionTitleClick = { onEditSectionTitleClick(section) },
                         modifier = Modifier.padding(horizontal = 14.dp)
                     )
                 }
@@ -120,9 +125,11 @@ fun TodayScorecardScreen(
                     currentScore = uiState.actualGrandTotal,
                     maxPossibleTotal = uiState.maxPossibleTotal,
                     streakDays = uiState.streakDays,
-                    sectionScores = uiState.sectionScoresMap(),
-                    sectionMaxes = uiState.sectionMaxesMap(),
+                    sectionScores = uiState.sectionScores,
+                    sectionMaxes = uiState.sectionMaxes,
+                    isSavingRecord = uiState.isSavingRecord,
                     isExportingImage = uiState.isExportingImage,
+                    onSaveRecordClick = onSaveRecordClick,
                     onCopyScoreClick = onCopyScoreClick,
                     onShareWhatsAppClick = onShareWhatsAppClick,
                     onDownloadImageClick = onDownloadImageClick,

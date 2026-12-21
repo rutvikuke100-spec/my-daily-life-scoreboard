@@ -27,6 +27,9 @@ interface ScorecardDao {
     @Query("DELETE FROM tasks WHERE id = :taskId")
     suspend fun deleteTaskById(taskId: Long)
 
+    @Query("DELETE FROM tasks")
+    suspend fun deleteAllTasks()
+
     @Query("SELECT * FROM daily_records ORDER BY dateKey DESC")
     fun observeAllRecords(): Flow<List<DailyRecordEntity>>
 

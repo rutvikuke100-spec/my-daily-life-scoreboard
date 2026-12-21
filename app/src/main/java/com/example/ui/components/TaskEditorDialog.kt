@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -35,7 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AppLanguage
@@ -57,6 +61,7 @@ fun TaskEditorDialog(
         mutableStateOf(initialTask?.let { SectionId.fromCode(it.sectionCode) } ?: defaultSection)
     }
     var points by remember(initialTask) { mutableIntStateOf(initialTask?.points ?: 5) }
+    var pointsText by remember(initialTask) { mutableStateOf((initialTask?.points ?: 5).toString()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -103,7 +108,7 @@ fun TaskEditorDialog(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         SectionId.entries.forEach { sec ->
                             val selected = section == sec
@@ -157,10 +162,15 @@ fun TaskEditorDialog(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilledTonalIconButton(
-                            onClick = { if (points > 1) points-- },
+                            onClick = {
+                                if (points > 1) {
+                                    points--
+                                    pointsText = points.toString()
+                                }
+                            },
                             modifier = Modifier.testTag("task_points_minus")
                         ) {
                             Icon(
@@ -170,16 +180,37 @@ fun TaskEditorDialog(
                             )
                         }
 
-                        Text(
-                            text = points.toString(),
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                            color = MaterialTheme.colorScheme.primary
+                        OutlinedTextField(
+                            value = pointsText,
+                            onValueChange = { raw ->
+                                val digits = raw.filter { it.isDigit() }.take(2)
+                                pointsText = digits
+                                digits.toIntOrNull()?.let { parsed ->
+                                    if (parsed in 1..99) points = parsed
+                                }
+                            },
+                            modifier = Modifier
+                                .width(68.dp)
+                                .testTag("task_points_input"),
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.primary
+                            ),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            shape = RoundedCornerShape(12.dp)
                         )
 
                         FilledTonalIconButton(
-                            onClick = { if (points < 25) points++ },
+                            onClick = {
+                                if (points < 99) {
+                                    points++
+                                    pointsText = points.toString()
+                                }
+                            },
                             modifier = Modifier.testTag("task_points_plus")
                         ) {
                             Icon(
@@ -219,8 +250,9 @@ fun TaskEditorDialog(
             }
         },
         confirmButton = {
+            val resolvedPoints = (pointsText.toIntOrNull() ?: points).coerceIn(1, 99)
             Button(
-                onClick = { onSave(section, title, points) },
+                onClick = { onSave(section, title, resolvedPoints) },
                 enabled = title.trim().isNotEmpty(),
                 modifier = Modifier.testTag("save_task_button"),
                 shape = RoundedCornerShape(12.dp)
@@ -232,6 +264,81 @@ fun TaskEditorDialog(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("cancel_task_button")
+            ) {
+                Text(text = if (language == AppLanguage.MR) "रद्द करा" else "Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+fun EditCategoryTitleDialog(
+    section: SectionId,
+    initialTitle: String,
+    language: AppLanguage,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    val defaultTitle = section.localizedTitle(language)
+    var draftTitle by remember(section, initialTitle) {
+        mutableStateOf(initialTitle.ifBlank { defaultTitle })
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("edit_section_title_dialog"),
+        shape = RoundedCornerShape(24.dp),
+        title = {
+            Text(
+                text = if (language == AppLanguage.MR) {
+                    "विभाग ${section.shortLabelMr} चे नाव बदला"
+                } else {
+                    "Edit Category ${section.shortLabelEn} Title"
+                },
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = draftTitle,
+                    onValueChange = { draftTitle = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("section_title_input"),
+                    label = {
+                        Text(if (language == AppLanguage.MR) "विभागाचे नाव" else "Category title")
+                    },
+                    placeholder = {
+                        Text(defaultTitle)
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Text(
+                    text = if (language == AppLanguage.MR) {
+                        "रिकामे ठेवल्यास मूळ नाव ('$defaultTitle') वापरले जाईल."
+                    } else {
+                        "Leave blank to reset to '$defaultTitle'."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(draftTitle) },
+                modifier = Modifier.testTag("save_section_title_button"),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(text = if (language == AppLanguage.MR) "जतन करा" else "Save")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("cancel_section_title_button")
             ) {
                 Text(text = if (language == AppLanguage.MR) "रद्द करा" else "Cancel")
             }

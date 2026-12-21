@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -581,6 +582,7 @@ fun CategoryFilterRow(
     sectionScores: Map<SectionId, Int>,
     sectionMaxes: Map<SectionId, Int>,
     onSelectFilter: (SectionId?) -> Unit,
+    sectionTitles: Map<SectionId, String> = emptyMap(),
     modifier: Modifier = Modifier
 ) {
     LazyRow(
@@ -606,7 +608,7 @@ fun CategoryFilterRow(
                 val selected = selectedFilter == sec
                 val sc = sectionScores[sec] ?: 0
                 val max = sectionMaxes[sec] ?: sec.defaultMax
-                val title = if (language == AppLanguage.MR) "विभाग ${sec.shortLabelMr}" else "Sec ${sec.shortLabelEn}"
+                val title = sec.localizedTitle(language, sectionTitles)
                 CategoryFilterPill(
                     label = title,
                     scoreText = "$sc/$max",
@@ -664,7 +666,9 @@ private fun CategoryFilterPill(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 color = contentColor,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 150.dp)
             )
             if (scoreText != null) {
                 Surface(

@@ -44,7 +44,8 @@ object ScorecardExporter {
         grandTotal: Int,
         maxPossible: Int,
         streakDays: Int,
-        language: AppLanguage
+        language: AppLanguage,
+        customSectionTitles: Map<SectionId, String> = emptyMap()
     ): String {
         val displayName = userName.trim().ifEmpty {
             if (language == AppLanguage.MR) "साधक" else "Friend"
@@ -62,7 +63,7 @@ object ScorecardExporter {
                 SectionId.entries.forEach { section ->
                     val score = sectionScores[section] ?: 0
                     val max = sectionMaxes[section] ?: section.defaultMax
-                    appendLine("${section.titleMr}: $score / $max गुण")
+                    appendLine("${section.localizedTitle(language, customSectionTitles)}: $score / $max गुण")
                 }
                 appendLine("━━━━━━━━━━━━━━━━━━")
                 appendLine("एकूण स्कोअर: $grandTotal / $maxPossible गुण")
@@ -75,7 +76,7 @@ object ScorecardExporter {
                 SectionId.entries.forEach { section ->
                     val score = sectionScores[section] ?: 0
                     val max = sectionMaxes[section] ?: section.defaultMax
-                    appendLine("${section.titleEn}: $score / $max pts")
+                    appendLine("${section.localizedTitle(language, customSectionTitles)}: $score / $max pts")
                 }
                 appendLine("━━━━━━━━━━━━━━━━━━")
                 appendLine("Total Score: $grandTotal / $maxPossible pts")
@@ -127,7 +128,8 @@ object ScorecardExporter {
         maxPossible: Int,
         streakDays: Int,
         language: AppLanguage,
-        captionText: String
+        captionText: String,
+        customSectionTitles: Map<SectionId, String> = emptyMap()
     ): ImageExportResult = withContext(Dispatchers.IO) {
         runCatching {
             val bitmap = renderScorecardBitmap(
@@ -139,7 +141,8 @@ object ScorecardExporter {
                 grandScore = grandScore,
                 maxPossible = maxPossible,
                 streakDays = streakDays,
-                language = language
+                language = language,
+                customSectionTitles = customSectionTitles
             )
             val dir = File(context.cacheDir, "scorecards").apply { mkdirs() }
             val file = File(dir, "Jivansankalp_${dateKey}.png")
@@ -178,7 +181,8 @@ object ScorecardExporter {
         grandScore: Int,
         maxPossible: Int,
         streakDays: Int,
-        language: AppLanguage
+        language: AppLanguage,
+        customSectionTitles: Map<SectionId, String> = emptyMap()
     ): ImageExportResult = withContext(Dispatchers.IO) {
         runCatching {
             val bitmap = renderScorecardBitmap(
@@ -190,7 +194,8 @@ object ScorecardExporter {
                 grandScore = grandScore,
                 maxPossible = maxPossible,
                 streakDays = streakDays,
-                language = language
+                language = language,
+                customSectionTitles = customSectionTitles
             )
 
             val fileName = "Jivansankalp_${dateKey}.png"
@@ -249,10 +254,11 @@ object ScorecardExporter {
         grandScore: Int,
         maxPossible: Int,
         streakDays: Int,
-        language: AppLanguage
+        language: AppLanguage,
+        customSectionTitles: Map<SectionId, String> = emptyMap()
     ): Bitmap {
         val width = 1080
-        val height = 1520
+        val height = 1660
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
@@ -377,7 +383,7 @@ object ScorecardExporter {
             val sc = sectionScores[section] ?: 0
             val max = (sectionMaxes[section] ?: section.defaultMax).coerceAtLeast(1)
             val ptsSuffix = if (language == AppLanguage.MR) "गु." else "pts"
-            canvas.drawText(section.localizedTitle(language), 84f, topY + 50f, secTitlePaint)
+            canvas.drawText(section.localizedTitle(language, customSectionTitles), 84f, topY + 50f, secTitlePaint)
             canvas.drawText("$sc/$max $ptsSuffix", width - 84f, topY + 52f, secScorePaint)
 
             val progressBg = RectF(84f, topY + 74f, width - 84f, topY + 90f)

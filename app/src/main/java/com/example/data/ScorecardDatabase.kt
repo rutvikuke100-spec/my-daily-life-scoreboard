@@ -27,30 +27,37 @@ abstract class ScorecardDatabase : RoomDatabase() {
             }
         }
 
-        // Default 15 tasks across 4 sections totaling exactly 75 points (20 + 20 + 20 + 15)
+        // Default 14 editable task slots across 5 categories totaling exactly 75 points:
+        // Cat 1: 9+7+5+5+5+5+5 = 41
+        // Cat 2: 5+5 = 10
+        // Cat 3: 5+5 = 10
+        // Cat 4: 5+4 = 9
+        // Cat 5: 5 = 5
+        // Total: 41 + 10 + 10 + 9 + 5 = 75
         fun defaultSeedTasks(): List<TaskEntity> = listOf(
-            // Section A: Health & Energy (20)
-            TaskEntity(sectionCode = "A", title = "सकाळी लवकर उठणे व ध्यान / प्राणायाम", points = 5, sortOrder = 1),
-            TaskEntity(sectionCode = "A", title = "व्यायाम / ३० मिनिटे चालणे / योगा", points = 5, sortOrder = 2),
-            TaskEntity(sectionCode = "A", title = "पौष्टिक व संतुलित आहार घेतला", points = 5, sortOrder = 3),
-            TaskEntity(sectionCode = "A", title = "पुरेसे पाणी व वेळेवर शांत झोप", points = 5, sortOrder = 4),
+            // Category 1 (7 items = 41 pts)
+            TaskEntity(sectionCode = "A", title = "कार्य १", points = 9, sortOrder = 1),
+            TaskEntity(sectionCode = "A", title = "कार्य २", points = 7, sortOrder = 2),
+            TaskEntity(sectionCode = "A", title = "कार्य ३", points = 5, sortOrder = 3),
+            TaskEntity(sectionCode = "A", title = "कार्य ४", points = 5, sortOrder = 4),
+            TaskEntity(sectionCode = "A", title = "कार्य ५", points = 5, sortOrder = 5),
+            TaskEntity(sectionCode = "A", title = "कार्य ६", points = 5, sortOrder = 6),
+            TaskEntity(sectionCode = "A", title = "कार्य ७", points = 5, sortOrder = 7),
 
-            // Section B: Mind, Joy & Relationships (20)
-            TaskEntity(sectionCode = "B", title = "कृतज्ञता व सकारात्मक विचारसरणी", points = 5, sortOrder = 1),
-            TaskEntity(sectionCode = "B", title = "कुटुंब / मित्रांसोबत दर्जेदार वेळ", points = 5, sortOrder = 2),
-            TaskEntity(sectionCode = "B", title = "छंद / स्वतःसाठी आनंदी वेळ", points = 5, sortOrder = 3),
-            TaskEntity(sectionCode = "B", title = "तणावमुक्त, शांत व हसतमुख मन", points = 5, sortOrder = 4),
+            // Category 2 (2 items = 10 pts)
+            TaskEntity(sectionCode = "B", title = "कार्य १", points = 5, sortOrder = 1),
+            TaskEntity(sectionCode = "B", title = "कार्य २", points = 5, sortOrder = 2),
 
-            // Section C: Growth & Financial Prosperity (20)
-            TaskEntity(sectionCode = "C", title = "आजच्या महत्त्वाच्या कामांचे नियोजन व पूर्णता", points = 5, sortOrder = 1),
-            TaskEntity(sectionCode = "C", title = "वाचन / नवीन कौशल्य विकास (२०+ मि.)", points = 5, sortOrder = 2),
-            TaskEntity(sectionCode = "C", title = "खर्चाची नोंद व बचतीची शिस्त", points = 5, sortOrder = 3),
-            TaskEntity(sectionCode = "C", title = "आर्थिक प्रगतीसाठी आजची ठोस कृती", points = 5, sortOrder = 4),
+            // Category 3 (2 items = 10 pts)
+            TaskEntity(sectionCode = "C", title = "कार्य १", points = 5, sortOrder = 1),
+            TaskEntity(sectionCode = "C", title = "कार्य २", points = 5, sortOrder = 2),
 
-            // Section D: Empowerment & Celebration (15)
-            TaskEntity(sectionCode = "D", title = "इतरांना मदत किंवा सक्षम केले", points = 5, sortOrder = 1),
-            TaskEntity(sectionCode = "D", title = "आजच्या छोट्या-मोठ्या यशाचा उत्सव साजरा केला", points = 5, sortOrder = 2),
-            TaskEntity(sectionCode = "D", title = "माझा जीवनसंकल्प वाचून आजचा स्कोअर तपासला", points = 5, sortOrder = 3)
+            // Category 4 (2 items = 9 pts)
+            TaskEntity(sectionCode = "D", title = "कार्य १", points = 5, sortOrder = 1),
+            TaskEntity(sectionCode = "D", title = "कार्य २", points = 4, sortOrder = 2),
+
+            // Category 5 (1 item = 5 pts)
+            TaskEntity(sectionCode = "E", title = "कार्य १", points = 5, sortOrder = 1)
         )
     }
 }
