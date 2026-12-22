@@ -226,6 +226,7 @@ fun ScorecardApp(
                     onNextDay = { viewModel.shiftDate(1) },
                     onSelectFilter = viewModel::selectSectionFilter,
                     onToggleTask = viewModel::toggleTask,
+                    onAdjustTaskPoints = viewModel::adjustTaskPoints,
                     onAddTaskClick = viewModel::openAddTaskDialog,
                     onEditTaskClick = viewModel::openEditTaskDialog,
                     onEditSectionTitleClick = viewModel::openEditSectionTitleDialog,

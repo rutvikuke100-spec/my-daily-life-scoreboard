@@ -7,6 +7,7 @@ import com.example.data.AppLanguage
 import com.example.data.DailyHistorySummary
 import com.example.data.DailyRecordEntity
 import com.example.data.DateUtils
+import com.example.data.FIXED_MAX_TOTAL
 import com.example.data.PreferencesManager
 import com.example.data.ReminderSettings
 import com.example.data.ScorecardDatabase
@@ -41,10 +42,11 @@ data class ScorecardUiState(
     val userName: String = "",
     val tasks: List<TaskEntity> = emptyList(),
     val checkedTaskIds: Set<Long> = emptySet(),
+    val earnedPointsByTask: Map<Long, Int> = emptyMap(),
     val sectionScores: Map<SectionId, Int> = SectionId.entries.associateWith { 0 },
     val sectionMaxes: Map<SectionId, Int> = SectionId.entries.associateWith { it.defaultMax },
     val actualGrandTotal: Int = 0,
-    val maxPossibleTotal: Int = 75,
+    val maxPossibleTotal: Int = FIXED_MAX_TOTAL,
     val completedTasksCount: Int = 0,
     val totalTasksCount: Int = 0,
     val history: List<DailyHistorySummary> = emptyList(),
@@ -69,40 +71,56 @@ data class ScorecardUiState(
     fun tasksForSection(section: SectionId): List<TaskEntity> =
         tasks.filter { it.sectionCode == section.code }
 
+    fun taskEarnedPoints(taskId: Long): Int = earnedPointsByTask[taskId] ?: 0
+
     fun sectionActualScore(section: SectionId): Int = sectionScores[section] ?: 0
 
-    fun sectionMaxScore(section: SectionId): Int = sectionMaxes[section] ?: 0
+    fun sectionMaxScore(section: SectionId): Int = section.defaultMax
 
     fun sectionScoresMap(): Map<SectionId, Int> = sectionScores
 
-    fun sectionMaxesMap(): Map<SectionId, Int> = sectionMaxes
+    fun sectionMaxesMap(): Map<SectionId, Int> = SectionId.entries.associateWith { it.defaultMax }
 
     fun recomputeDerived(
         newTasks: List<TaskEntity> = tasks,
-        newCheckedIds: Set<Long> = checkedTaskIds
+        newCheckedIds: Set<Long> = checkedTaskIds,
+        newEarnedPoints: Map<Long, Int> = earnedPointsByTask
     ): ScorecardUiState {
-        val validIds = newTasks.map { it.id }.toSet()
-        val sanitizedChecked = if (newTasks.isEmpty()) newCheckedIds else newCheckedIds.intersect(validIds)
+        val sanitizedEarned = if (newTasks.isEmpty()) {
+            newEarnedPoints
+        } else {
+            buildMap {
+                newTasks.forEach { task ->
+                    val raw = newEarnedPoints[task.id] ?: 0
+                    val clamped = raw.coerceIn(0, task.points)
+                    if (clamped > 0) put(task.id, clamped)
+                }
+            }
+        }
+
+        val sanitizedChecked = if (newTasks.isEmpty()) {
+            newCheckedIds
+        } else {
+            sanitizedEarned.keys
+        }
 
         val scores = SectionId.entries.associateWith { sec ->
-            newTasks.filter { it.sectionCode == sec.code && it.id in sanitizedChecked }
-                .sumOf { it.points }
-        }
-        val maxes = SectionId.entries.associateWith { sec ->
             newTasks.filter { it.sectionCode == sec.code }
-                .sumOf { it.points }
+                .sumOf { sanitizedEarned[it.id] ?: 0 }
         }
+        // Keep section maximums and grand total maximum strictly fixed at their original totals (75)
+        val fixedMaxes = SectionId.entries.associateWith { it.defaultMax }
         val grand = scores.values.sum()
-        val maxTotal = maxes.values.sum().let { if (it == 0) 75 else it }
-        val doneCount = newTasks.count { it.id in sanitizedChecked }
+        val doneCount = newTasks.count { (sanitizedEarned[it.id] ?: 0) > 0 }
 
         return copy(
             tasks = newTasks,
             checkedTaskIds = sanitizedChecked,
+            earnedPointsByTask = sanitizedEarned,
             sectionScores = scores,
-            sectionMaxes = maxes,
+            sectionMaxes = fixedMaxes,
             actualGrandTotal = grand,
-            maxPossibleTotal = maxTotal,
+            maxPossibleTotal = FIXED_MAX_TOTAL,
             completedTasksCount = doneCount,
             totalTasksCount = newTasks.size
         )
@@ -123,6 +141,7 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
 
     private var savedGlobalUserName: String = ""
     private var latestHistoryByDate: Map<String, Int> = emptyMap()
+    private var pendingLegacyCheckedIds: Set<Long>? = null
 
     init {
         viewModelScope.launch {
@@ -157,9 +176,19 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
                 Quad(tasks, historyItems, latestHistoryByDate, prefsBundle)
             }.collect { (tasks, history, historyTotals, prefsBundle) ->
                 _uiState.update { current ->
+                    val hydratedEarned = pendingLegacyCheckedIds?.takeIf { tasks.isNotEmpty() }?.let { legacyIds ->
+                        pendingLegacyCheckedIds = null
+                        buildMap {
+                            tasks.forEach { task ->
+                                if (task.id in legacyIds) put(task.id, task.points)
+                            }
+                        }
+                    } ?: current.earnedPointsByTask
+
                     val updated = current.recomputeDerived(
                         newTasks = tasks,
-                        newCheckedIds = current.checkedTaskIds
+                        newCheckedIds = current.checkedTaskIds,
+                        newEarnedPoints = hydratedEarned
                     )
                     updated.copy(
                         history = history,
@@ -193,22 +222,33 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
         tasks: List<TaskEntity>
     ): DailyHistorySummary {
         val checkedIds = ScorecardRepository.parseCheckedIds(record.checkedTaskIdsJson)
+        val savedEarnedMap = ScorecardRepository.parseTaskEarnedPoints(record.manualSubtotalsJson)
         val savedSubtotals = ScorecardRepository.parseManualSubtotals(record.manualSubtotalsJson)
         val sectionActuals = SectionId.entries.associateWith { section ->
-            val liveValue = tasks.filter { it.sectionCode == section.code && it.id in checkedIds }
-                .sumOf { it.points }
-            savedSubtotals[section]?.toIntOrNull() ?: liveValue
+            if (savedEarnedMap != null) {
+                tasks.filter { it.sectionCode == section.code }
+                    .sumOf { (savedEarnedMap[it.id] ?: 0).coerceIn(0, it.points) }
+            } else {
+                val liveValue = tasks.filter { it.sectionCode == section.code && it.id in checkedIds }
+                    .sumOf { it.points }
+                savedSubtotals[section]?.toIntOrNull() ?: liveValue
+            }
         }
-        val actualTotal = if (record.dateKey == _uiState.value.selectedDateKey) {
+        val actualTotal = if (record.dateKey == _uiState.value.selectedDateKey || savedEarnedMap != null) {
             sectionActuals.values.sum()
         } else {
             record.actualGrandTotal.takeIf { it > 0 } ?: sectionActuals.values.sum()
+        }
+        val checkedCount = if (savedEarnedMap != null) {
+            tasks.count { (savedEarnedMap[it.id] ?: 0) > 0 }
+        } else {
+            tasks.count { it.id in checkedIds }
         }
 
         return DailyHistorySummary(
             dateKey = record.dateKey,
             userName = record.userName,
-            checkedCount = tasks.count { it.id in checkedIds },
+            checkedCount = checkedCount,
             actualTotal = actualTotal,
             sectionActuals = sectionActuals,
             isStreakDay = actualTotal >= STREAK_THRESHOLD,
@@ -244,12 +284,36 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
         val record = repository.getRecord(dateKey)
         val checkedIds = record?.let { ScorecardRepository.parseCheckedIds(it.checkedTaskIdsJson) }
             ?: emptySet()
+        val parsedEarned = record?.let { ScorecardRepository.parseTaskEarnedPoints(it.manualSubtotalsJson) }
         val name = record?.userName?.ifEmpty { savedGlobalUserName } ?: savedGlobalUserName
 
         _uiState.update { current ->
+            val earnedMap = when {
+                parsedEarned != null -> {
+                    pendingLegacyCheckedIds = null
+                    parsedEarned
+                }
+                checkedIds.isNotEmpty() && current.tasks.isEmpty() -> {
+                    pendingLegacyCheckedIds = checkedIds
+                    emptyMap()
+                }
+                checkedIds.isNotEmpty() -> {
+                    pendingLegacyCheckedIds = null
+                    buildMap {
+                        current.tasks.forEach { task ->
+                            if (task.id in checkedIds) put(task.id, task.points)
+                        }
+                    }
+                }
+                else -> {
+                    pendingLegacyCheckedIds = null
+                    emptyMap()
+                }
+            }
             val updated = current.recomputeDerived(
                 newTasks = current.tasks,
-                newCheckedIds = checkedIds
+                newCheckedIds = checkedIds,
+                newEarnedPoints = earnedMap
             )
             updated.copy(
                 selectedDateKey = dateKey,
@@ -267,7 +331,8 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
                 userName = state.userName,
                 checkedIds = state.checkedTaskIds,
                 sectionTotals = state.sectionScores,
-                actualGrandTotal = state.actualGrandTotal
+                actualGrandTotal = state.actualGrandTotal,
+                taskEarnedPoints = state.earnedPointsByTask
             )
         }
     }
@@ -282,7 +347,8 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
                 userName = state.userName,
                 checkedIds = state.checkedTaskIds,
                 sectionTotals = state.sectionScores,
-                actualGrandTotal = state.actualGrandTotal
+                actualGrandTotal = state.actualGrandTotal,
+                taskEarnedPoints = state.earnedPointsByTask
             )
             latestHistoryByDate = latestHistoryByDate.toMutableMap().apply {
                 put(state.selectedDateKey, state.actualGrandTotal)
@@ -361,18 +427,23 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
         persistCurrentRecord()
     }
 
-    // --- Automatic Score Calculation on Task Toggle ---
+    // --- Automatic Score Calculation on Task Toggle & Inline Point Adjustment ---
 
     fun toggleTask(taskId: Long) {
         _uiState.update { current ->
-            val next = if (taskId in current.checkedTaskIds) {
-                current.checkedTaskIds - taskId
-            } else {
-                current.checkedTaskIds + taskId
+            val task = current.tasks.firstOrNull { it.id == taskId } ?: return@update current
+            val currentEarned = current.earnedPointsByTask[taskId] ?: 0
+            val nextEarnedMap = current.earnedPointsByTask.toMutableMap().apply {
+                if (currentEarned > 0) {
+                    remove(taskId)
+                } else {
+                    put(taskId, task.points)
+                }
             }
             val updated = current.recomputeDerived(
                 newTasks = current.tasks,
-                newCheckedIds = next
+                newCheckedIds = nextEarnedMap.keys,
+                newEarnedPoints = nextEarnedMap
             )
             updated.copy(
                 streakDays = computeStreakDays(
@@ -383,6 +454,39 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
         persistCurrentRecord()
+    }
+
+    fun adjustTaskPoints(taskId: Long, delta: Int) {
+        var changed = false
+        _uiState.update { current ->
+            val task = current.tasks.firstOrNull { it.id == taskId } ?: return@update current
+            val currentEarned = current.earnedPointsByTask[taskId] ?: 0
+            val newEarned = (currentEarned + delta).coerceIn(0, task.points)
+            if (newEarned == currentEarned) return@update current
+            changed = true
+            val nextEarnedMap = current.earnedPointsByTask.toMutableMap().apply {
+                if (newEarned > 0) {
+                    put(taskId, newEarned)
+                } else {
+                    remove(taskId)
+                }
+            }
+            val updated = current.recomputeDerived(
+                newTasks = current.tasks,
+                newCheckedIds = nextEarnedMap.keys,
+                newEarnedPoints = nextEarnedMap
+            )
+            updated.copy(
+                streakDays = computeStreakDays(
+                    latestHistoryByDate,
+                    updated.selectedDateKey,
+                    updated.actualGrandTotal
+                )
+            )
+        }
+        if (changed) {
+            persistCurrentRecord()
+        }
     }
 
     // --- Custom Category Titles ---
@@ -482,9 +586,17 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
                             task
                         }
                     }
+                    val updatedEarned = current.earnedPointsByTask.toMutableMap().apply {
+                        val existingEarned = get(existing.id)
+                        if (existingEarned != null) {
+                            val clamped = existingEarned.coerceIn(0, clampedPoints)
+                            if (clamped > 0) put(existing.id, clamped) else remove(existing.id)
+                        }
+                    }
                     val updated = current.recomputeDerived(
                         newTasks = replacedTasks,
-                        newCheckedIds = current.checkedTaskIds
+                        newCheckedIds = updatedEarned.keys,
+                        newEarnedPoints = updatedEarned
                     )
                     updated.copy(
                         streakDays = computeStreakDays(
@@ -506,11 +618,12 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             repository.deleteTask(task.id)
             _uiState.update { current ->
-                val remainingChecked = current.checkedTaskIds - task.id
+                val remainingEarned = current.earnedPointsByTask - task.id
                 val remainingTasks = current.tasks.filterNot { it.id == task.id }
                 val updated = current.recomputeDerived(
                     newTasks = remainingTasks,
-                    newCheckedIds = remainingChecked
+                    newCheckedIds = remainingEarned.keys,
+                    newEarnedPoints = remainingEarned
                 )
                 updated.copy(
                     streakDays = computeStreakDays(
@@ -545,7 +658,8 @@ class ScorecardViewModel(application: Application) : AndroidViewModel(applicatio
             _uiState.update { current ->
                 val updated = current.recomputeDerived(
                     newTasks = current.tasks,
-                    newCheckedIds = emptySet()
+                    newCheckedIds = emptySet(),
+                    newEarnedPoints = emptyMap()
                 )
                 updated.copy(
                     streakDays = computeStreakDays(latestHistoryByDate - dateKey, dateKey, 0),

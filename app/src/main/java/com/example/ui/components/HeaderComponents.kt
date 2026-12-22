@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AppLanguage
 import com.example.data.DateUtils
+import com.example.data.FIXED_MAX_TOTAL
 import com.example.data.ReminderSettings
 import com.example.data.SectionId
 import com.example.ui.theme.InterFontFamily
@@ -242,9 +243,9 @@ fun HeroScoreSummaryCard(
     onNextDay: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val safeMax = maxPossible.coerceAtLeast(1)
-    val remainingPoints = (maxPossible - currentScore).coerceAtLeast(0)
-    val progress = (currentScore.toFloat() / safeMax.toFloat()).coerceIn(0f, 1f)
+    val fixedMax = FIXED_MAX_TOTAL
+    val remainingPoints = (fixedMax - currentScore).coerceAtLeast(0)
+    val progress = (currentScore.toFloat() / fixedMax.toFloat()).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = tween(durationMillis = 480),
@@ -260,8 +261,8 @@ fun HeroScoreSummaryCard(
         "Hello, $displayName 👋"
     }
 
-    val statusInfo = remember(currentScore, maxPossible, language) {
-        getDashboardStatusBadge(currentScore, maxPossible, language)
+    val statusInfo = remember(currentScore, fixedMax, language) {
+        getDashboardStatusBadge(currentScore, fixedMax, language)
     }
     val ringColor by animateColorAsState(
         targetValue = when {
@@ -405,7 +406,7 @@ fun HeroScoreSummaryCard(
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "$currentScore/$maxPossible",
+                                text = "$currentScore/$fixedMax",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,

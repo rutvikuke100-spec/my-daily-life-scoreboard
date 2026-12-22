@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,12 +39,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.AppLanguage
 import com.example.data.SectionId
 import com.example.data.TaskEntity
+import com.example.ui.theme.InterFontFamily
 
 @Composable
 fun SectionCard(
@@ -51,9 +55,11 @@ fun SectionCard(
     language: AppLanguage,
     tasks: List<TaskEntity>,
     checkedTaskIds: Set<Long>,
+    earnedPointsByTask: Map<Long, Int> = emptyMap(),
     sectionScore: Int,
     sectionMax: Int,
     onToggleTask: (Long) -> Unit,
+    onAdjustTaskPoints: (Long, Int) -> Unit = { _, _ -> },
     onAddTaskClick: () -> Unit,
     onEditTaskClick: (TaskEntity) -> Unit,
     sectionTitles: Map<SectionId, String> = emptyMap(),
@@ -216,12 +222,15 @@ fun SectionCard(
                     )
                 } else {
                     tasks.forEachIndexed { index, task ->
-                        val isChecked = task.id in checkedTaskIds
+                        val earned = (earnedPointsByTask[task.id] ?: if (task.id in checkedTaskIds) task.points else 0)
+                            .coerceIn(0, task.points)
                         TaskCheckRow(
                             task = task,
                             language = language,
-                            isChecked = isChecked,
+                            earnedPoints = earned,
                             onToggle = { onToggleTask(task.id) },
+                            onDecrement = { onAdjustTaskPoints(task.id, -1) },
+                            onIncrement = { onAdjustTaskPoints(task.id, 1) },
                             onEdit = { onEditTaskClick(task) }
                         )
                         if (index < tasks.lastIndex) {
@@ -241,13 +250,18 @@ fun SectionCard(
 private fun TaskCheckRow(
     task: TaskEntity,
     language: AppLanguage,
-    isChecked: Boolean,
+    earnedPoints: Int,
     onToggle: () -> Unit,
+    onDecrement: () -> Unit,
+    onIncrement: () -> Unit,
     onEdit: () -> Unit
 ) {
+    val isChecked = earnedPoints > 0
+    val isFull = task.points > 0 && earnedPoints >= task.points
+
     val rowBg by animateColorAsState(
         targetValue = if (isChecked) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.16f)
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isFull) 0.18f else 0.10f)
         } else {
             MaterialTheme.colorScheme.surface
         },
@@ -264,108 +278,236 @@ private fun TaskCheckRow(
         label = "task_check_bg"
     )
     val contentAlpha by animateFloatAsState(
-        targetValue = if (isChecked) 0.58f else 1f,
+        targetValue = if (isFull) 0.65f else 1f,
         animationSpec = tween(220),
         label = "task_text_alpha"
     )
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(rowBg)
             .clickable(onClick = onToggle)
-            .padding(start = 14.dp, top = 11.dp, bottom = 11.dp, end = 2.dp)
-            .testTag("task_row_${task.id}"),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(start = 14.dp, top = 6.dp, bottom = 4.dp, end = 4.dp)
+            .testTag("task_row_${task.id}")
     ) {
-        Surface(
-            modifier = Modifier.size(26.dp),
-            shape = RoundedCornerShape(8.dp),
-            color = checkBg,
-            border = BorderStroke(
-                width = 1.8.dp,
-                color = if (isChecked) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline
-                }
-            )
+        // Top row: checkbox, task title, and edit pencil
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (isChecked) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = if (language == AppLanguage.MR) "पूर्ण" else "Completed",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(16.dp)
+            Surface(
+                modifier = Modifier.size(26.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = checkBg,
+                border = BorderStroke(
+                    width = 1.8.dp,
+                    color = if (isChecked) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outline
+                    }
+                )
+            ) {
+                if (isChecked) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = if (language == AppLanguage.MR) "पूर्ण" else "Completed",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .alpha(contentAlpha)
+            ) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = if (isFull) FontWeight.Normal else FontWeight.Medium,
+                        textDecoration = if (isFull) TextDecoration.LineThrough else TextDecoration.None
+                    ),
+                    color = if (isFull) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                )
+                if (task.isCustom) {
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Text(
+                        text = if (language == AppLanguage.MR) "स्वतः जोडलेले" else "Custom",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
                     )
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .alpha(contentAlpha)
-        ) {
-            Text(
-                text = task.title,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = if (isChecked) FontWeight.Normal else FontWeight.Medium,
-                    textDecoration = if (isChecked) TextDecoration.LineThrough else TextDecoration.None
-                ),
-                color = if (isChecked) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
-            )
-            if (task.isCustom) {
-                Spacer(modifier = Modifier.height(1.dp))
-                Text(
-                    text = if (language == AppLanguage.MR) "स्वतः जोडलेले" else "Custom",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary
+            IconButton(
+                onClick = onEdit,
+                modifier = Modifier.testTag("edit_task_${task.id}")
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = if (language == AppLanguage.MR) "कार्य बदला" else "Edit task",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.width(6.dp))
-
-        Surface(
-            modifier = Modifier.alpha(contentAlpha),
-            shape = RoundedCornerShape(9.dp),
-            color = if (isChecked) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            }
+        // Bottom inline control bar: max limit caption + compact [-] X गु. [+] counter
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 38.dp, end = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            val ptsLabel = if (language == AppLanguage.MR) "${task.points} गु." else "${task.points}p"
+            val maxCaption = if (language == AppLanguage.MR) {
+                "कमाल: ${task.points} गु."
+            } else {
+                "Max: ${task.points} pts"
+            }
+            Text(
+                text = maxCaption,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+            )
+
+            InlinePointsCounter(
+                taskId = task.id,
+                earnedPoints = earnedPoints,
+                maxPoints = task.points,
+                language = language,
+                onDecrement = onDecrement,
+                onIncrement = onIncrement
+            )
+        }
+    }
+}
+
+@Composable
+private fun InlinePointsCounter(
+    taskId: Long,
+    earnedPoints: Int,
+    maxPoints: Int,
+    language: AppLanguage,
+    onDecrement: () -> Unit,
+    onIncrement: () -> Unit
+) {
+    val canDecrement = earnedPoints > 0
+    val canIncrement = earnedPoints < maxPoints
+    val ptsLabel = if (language == AppLanguage.MR) "$earnedPoints गु." else "${earnedPoints}p"
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (earnedPoints > 0) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (earnedPoints > 0) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
+            }
+        )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            IconButton(
+                onClick = onDecrement,
+                enabled = canDecrement,
+                modifier = Modifier.testTag("task_points_minus_$taskId")
+            ) {
+                Surface(
+                    modifier = Modifier.size(28.dp),
+                    shape = CircleShape,
+                    color = if (canDecrement) {
+                        MaterialTheme.colorScheme.surface
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (canDecrement) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        }
+                    )
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Remove,
+                            contentDescription = if (language == AppLanguage.MR) "गुण कमी करा" else "Decrease points",
+                            tint = if (canDecrement) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                            },
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
             Text(
                 text = ptsLabel,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (isChecked) {
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                color = if (earnedPoints > 0) {
                     MaterialTheme.colorScheme.onPrimaryContainer
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                modifier = Modifier
+                    .padding(horizontal = 2.dp)
+                    .testTag("task_points_value_$taskId")
             )
-        }
 
-        IconButton(
-            onClick = onEdit,
-            modifier = Modifier.testTag("edit_task_${task.id}")
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Edit,
-                contentDescription = if (language == AppLanguage.MR) "कार्य बदला" else "Edit task",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                modifier = Modifier.size(18.dp)
-            )
+            IconButton(
+                onClick = onIncrement,
+                enabled = canIncrement,
+                modifier = Modifier.testTag("task_points_plus_$taskId")
+            ) {
+                Surface(
+                    modifier = Modifier.size(28.dp),
+                    shape = CircleShape,
+                    color = if (canIncrement) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                    }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = if (language == AppLanguage.MR) "गुण वाढवा" else "Increase points",
+                            tint = if (canIncrement) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                            },
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }

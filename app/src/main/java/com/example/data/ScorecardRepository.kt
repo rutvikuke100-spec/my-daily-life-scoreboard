@@ -42,7 +42,8 @@ class ScorecardRepository(
         userName: String,
         checkedIds: Set<Long>,
         sectionTotals: Map<SectionId, Int>,
-        actualGrandTotal: Int
+        actualGrandTotal: Int,
+        taskEarnedPoints: Map<Long, Int> = emptyMap()
     ) {
         val checkedJson = JSONArray().apply {
             checkedIds.sorted().forEach { put(it) }
@@ -52,6 +53,13 @@ class ScorecardRepository(
             SectionId.entries.forEach { sec ->
                 put(sec.code, (sectionTotals[sec] ?: 0).toString())
             }
+            val earnedObj = JSONObject()
+            taskEarnedPoints.forEach { (taskId, earned) ->
+                if (earned > 0) {
+                    earnedObj.put(taskId.toString(), earned)
+                }
+            }
+            put(KEY_TASK_EARNED, earnedObj)
         }.toString()
 
         dao.upsertRecord(
@@ -95,6 +103,7 @@ class ScorecardRepository(
 
     companion object {
         const val CURRENT_STRUCTURE_VERSION = 2
+        private const val KEY_TASK_EARNED = "taskEarned"
 
         fun parseCheckedIds(json: String): Set<Long> {
             val result = mutableSetOf<Long>()
@@ -105,6 +114,26 @@ class ScorecardRepository(
                 }
             }
             return result
+        }
+
+        fun parseTaskEarnedPoints(json: String): Map<Long, Int>? {
+            var foundKey = false
+            val result = mutableMapOf<Long, Int>()
+            runCatching {
+                val obj = JSONObject(json)
+                if (obj.has(KEY_TASK_EARNED)) {
+                    foundKey = true
+                    val earnedObj = obj.optJSONObject(KEY_TASK_EARNED) ?: return@runCatching
+                    val keys = earnedObj.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val id = key.toLongOrNull() ?: continue
+                        val value = earnedObj.optInt(key, 0).coerceAtLeast(0)
+                        if (value > 0) result[id] = value
+                    }
+                }
+            }
+            return if (foundKey) result else null
         }
 
         fun parseManualSubtotals(json: String): Map<SectionId, String> {

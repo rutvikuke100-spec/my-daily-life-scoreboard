@@ -4,6 +4,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+const val FIXED_MAX_TOTAL = 75
 const val PLEDGE_TITLE = "माझा जीवनसंकल्प"
 const val PLEDGE_TEXT =
     "\"मी स्वतः निरोगी, आनंदी, स्वतंत्र आणि आर्थिकदृष्ट्या समृद्ध जीवन जगतो. इतरांना सक्षम करतो आणि जीवनाचा उत्सव साजरा करतो.\""
